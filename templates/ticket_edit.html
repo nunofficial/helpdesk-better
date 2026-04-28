@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Заявка #{{ ticket.id }}{% endblock %}
+{% block page_title %}✏️ Заявка #{{ ticket.id }}{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;">
+  <!-- Info card -->
+  <div class="card" style="margin-bottom:20px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;">
+      <div>
+        <h2 style="font-size:20px;font-weight:800;margin-bottom:6px;">{{ ticket.title }}</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-{{ ticket.status }}">
+            <span class="pulse-dot dot-{{ ticket.status }}"></span>
+            {{ ticket.get_status_display }}
+          </span>
+          <span class="badge badge-{{ ticket.priority }}">{{ ticket.get_priority_display }}</span>
+          <span style="font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;padding:3px 0;">{{ ticket.get_category_display }}</span>
+        </div>
+      </div>
+      <div style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted);white-space:nowrap;">
+        <div>Создано: {{ ticket.created_at|date:"d.m.Y H:i" }}</div>
+        <div>Обновлено: {{ ticket.updated_at|date:"d.m.Y H:i" }}</div>
+        {% if ticket.resolved_at %}<div style="color:var(--active)">Закрыто: {{ ticket.resolved_at|date:"d.m.Y H:i" }}</div>{% endif %}
+        {% if ticket.resolution_time_hours %}<div style="color:var(--accent)">Время: {{ ticket.resolution_time_hours }}ч</div>{% endif %}
+      </div>
+    </div>
+    <div style="background:var(--surface2);border-radius:8px;padding:16px;font-size:14px;color:var(--text-dim);line-height:1.6;">
+      {{ ticket.description|linebreaks }}
+    </div>
+    <div style="display:flex;gap:16px;margin-top:12px;font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;">
+      <span>🏛 {{ ticket.college }}</span>
+      <span>👤 {{ ticket.created_by.username }}</span>
+      {% if ticket.assigned_to %}<span>🛠 {{ ticket.assigned_to.username }}</span>{% endif %}
+    </div>
+    {% if ticket.admin_note %}
+    <div style="margin-top:14px;padding:12px;background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.2);border-radius:8px;">
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:4px;">ЗАМЕТКА АДМИНИСТРАТОРА</div>
+      <div style="font-size:13px;color:var(--text-dim);">{{ ticket.admin_note }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Edit form -->
+  <div class="card">
+    <div class="card-title">Изменить заявку</div>
+    {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% if is_admin %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label>Статус</label>
+          <select name="status">
+            {% for val,label in status_choices %}
+            <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Приоритет</label>
+          <select name="priority">
+            {% for val,label in priority_choices %}
+            <option value="{{ val }}" {% if ticket.priority == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Заметка администратора</label>
+        <textarea name="admin_note" placeholder="Комментарий для пользователя...">{{ ticket.admin_note }}</textarea>
+      </div>
+      {% else %}
+      <div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px;color:var(--text-dim);">
+        ⚠️ Вы можете только отменить ожидающую заявку
+      </div>
+      <div class="form-group">
+        <label>Действие</label>
+        <select name="status">
+          <option value="pending">Оставить как есть</option>
+          <option value="cancelled">Отменить заявку</option>
+        </select>
+      </div>
+      {% endif %}
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a href="/tickets/" class="btn btn-secondary">← Назад</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

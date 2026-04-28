@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block auth_content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="name">⚡ HelpDesk</div>
+      <div class="sub">Регистрация нового пользователя</div>
+    </div>
+    {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label>Имя</label>
+          <input type="text" name="first_name" placeholder="Имя">
+        </div>
+        <div class="form-group">
+          <label>Фамилия</label>
+          <input type="text" name="last_name" placeholder="Фамилия">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Логин</label>
+        <input type="text" name="username" placeholder="username" autofocus>
+      </div>
+      <div class="form-group">
+        <label>Пароль</label>
+        <input type="password" name="password" placeholder="••••••••">
+      </div>
+      <div class="form-group">
+        <label>Колледж / Университет</label>
+        <div class="college-chips">
+          <div class="college-chip">
+            <input type="radio" name="college" id="c_iitc" value="IITC" checked>
+            <label for="c_iitc">IITC</label>
+          </div>
+          <div class="college-chip">
+            <input type="radio" name="college" id="c_muit" value="MUIT">
+            <label for="c_muit">MUIT</label>
+          </div>
+          <div class="college-chip">
+            <input type="radio" name="college" id="c_aitu" value="AITU">
+            <label for="c_aitu">AITU</label>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Роль</label>
+        <div class="college-chips">
+          <div class="college-chip">
+            <input type="radio" name="role" id="r_student" value="student" checked>
+            <label for="r_student">👨‍🎓 Студент</label>
+          </div>
+          <div class="college-chip">
+            <input type="radio" name="role" id="r_admin" value="admin">
+            <label for="r_admin">🛠 Администратор</label>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Зарегистрироваться</button>
+    </form>
+    <div class="auth-link">Уже есть аккаунт? <a href="/login/">Войти</a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд{% endblock %}
+{% block page_title %}📊 Дашборд{% endblock %}
+{% block topbar_actions %}
+{% if not is_admin %}
+<a href="/tickets/new/" class="btn btn-primary btn-sm">+ Новая заявка</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-label">ВСЕГО ЗАЯВОК</div>
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-sub">tickets total</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-label">ОЖИДАЮТ</div>
+    <div class="stat-value">{{ pending }}</div>
+    <div class="stat-sub">pending</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">АКТИВНЫХ</div>
+    <div class="stat-value">{{ active }}</div>
+    <div class="stat-sub">in progress</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">ОТМЕНЕНО</div>
+    <div class="stat-value">{{ cancelled }}</div>
+    <div class="stat-sub">cancelled</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">AVG RESOLUTION</div>
+    <div class="stat-value">{{ avg_hours }}<span style="font-size:18px">h</span></div>
+    <div class="stat-sub">среднее время закрытия</div>
+  </div>
+</div>
+
+<!-- Charts row 1 -->
+<div class="charts-grid-3">
+  <div class="card">
+    <div class="card-title">📈 Динамика заявок (6 мес.)</div>
+    <canvas id="monthlyChart" height="100"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">🥧 Статусы</div>
+    <canvas id="statusChart" height="100"></canvas>
+  </div>
+</div>
+
+<!-- Charts row 2 -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-title">📅 Нагрузка по дням недели</div>
+    <canvas id="weekdayChart" height="100"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">🔥 Частые проблемы</div>
+    <canvas id="categoryChart" height="100"></canvas>
+  </div>
+</div>
+
+{% if is_admin %}
+<!-- Charts row 3 admin -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-title">🏛 Заявки по колледжам</div>
+    <canvas id="collegeChart" height="100"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">⚡ Приоритет заявок</div>
+    <canvas id="priorityChart" height="100"></canvas>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent tickets -->
+<div class="card">
+  <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+    <span>🕐 Последние заявки</span>
+    <a href="/tickets/" class="btn btn-secondary btn-sm">Все записи →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Заголовок</th>
+          <th>Категория</th>
+          <th>Статус</th>
+          <th>Приоритет</th>
+          {% if is_admin %}<th>Колледж</th><th>Пользователь</th>{% endif %}
+          <th>Дата</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in recent %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;color:var(--text-muted)">#{{ t.id }}</td>
+          <td><a href="/tickets/{{ t.id }}/edit/" style="color:var(--text);text-decoration:none;font-weight:600;">{{ t.title|truncatechars:40 }}</a></td>
+          <td style="font-size:12px;color:var(--text-dim)">{{ t.get_category_display }}</td>
+          <td>
+            <span class="badge badge-{{ t.status }}">
+              <span class="pulse-dot dot-{{ t.status }}"></span>
+              {{ t.get_status_display }}
+            </span>
+          </td>
+          <td><span class="badge badge-{{ t.priority }}">{{ t.get_priority_display }}</span></td>
+          {% if is_admin %}
+          <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent)">{{ t.college }}</span></td>
+          <td style="font-size:12px;color:var(--text-dim)">{{ t.created_by.username }}</td>
+          {% endif %}
+          <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted)">{{ t.created_at|date:"d.m.y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:32px;">Заявок пока нет</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = '#1e2d45';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+
+const gradient = (ctx, color1, color2) => {
+  const g = ctx.createLinearGradient(0, 0, 0, 200);
+  g.addColorStop(0, color1);
+  g.addColorStop(1, color2);
+  return g;
+};
+
+// Monthly trend
+const mCtx = document.getElementById('monthlyChart').getContext('2d');
+new Chart(mCtx, {
+  type: 'line',
+  data: {
+    labels: {{ monthly_labels|safe }},
+    datasets: [{
+      label: 'Заявки',
+      data: {{ monthly_data|safe }},
+      borderColor: '#00d4ff',
+      backgroundColor: 'rgba(0,212,255,0.08)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: '#00d4ff',
+      pointRadius: 4,
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+
+// Status donut
+const sCtx = document.getElementById('statusChart').getContext('2d');
+new Chart(sCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Ожидает', 'Активен', 'Отменён'],
+    datasets: [{
+      data: [{{ pending }}, {{ active }}, {{ cancelled }}],
+      backgroundColor: ['rgba(245,158,11,0.8)', 'rgba(16,185,129,0.8)', 'rgba(239,68,68,0.8)'],
+      borderWidth: 0,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+// Weekday bar
+const wCtx = document.getElementById('weekdayChart').getContext('2d');
+new Chart(wCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ weekday_labels|safe }},
+    datasets: [{
+      label: 'Заявок',
+      data: {{ weekday_data|safe }},
+      backgroundColor: [
+        'rgba(0,212,255,0.7)', 'rgba(0,212,255,0.7)', 'rgba(0,212,255,0.7)',
+        'rgba(0,212,255,0.7)', 'rgba(0,212,255,0.7)',
+        'rgba(124,58,237,0.5)', 'rgba(124,58,237,0.5)'
+      ],
+      borderRadius: 6,
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// Category horizontal bar
+const cCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(cCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ categories_labels|safe }},
+    datasets: [{
+      label: 'Заявок',
+      data: {{ categories_data|safe }},
+      backgroundColor: 'rgba(124,58,237,0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+
+{% if is_admin %}
+// College chart
+const clCtx = document.getElementById('collegeChart').getContext('2d');
+const collegeData = {{ college_data|safe }};
+new Chart(clCtx, {
+  type: 'bar',
+  data: {
+    labels: Object.keys(collegeData),
+    datasets: [{
+      label: 'Заявок',
+      data: Object.values(collegeData),
+      backgroundColor: ['rgba(0,212,255,0.7)', 'rgba(124,58,237,0.7)', 'rgba(16,185,129,0.7)'],
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// Priority chart
+const pCtx = document.getElementById('priorityChart').getContext('2d');
+const pData = {{ priority_data|safe }};
+new Chart(pCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Низкий', 'Средний', 'Высокий', 'Критический'],
+    datasets: [{
+      data: [pData.low, pData.medium, pData.high, pData.critical],
+      backgroundColor: ['rgba(100,116,139,0.8)', 'rgba(0,212,255,0.8)', 'rgba(245,158,11,0.8)', 'rgba(239,68,68,0.8)'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '60%',
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

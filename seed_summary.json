@@ -1,0 +1,68 @@
+{
+  "total": 500,
+  "by_status": {
+    "pending": 251,
+    "active": 161,
+    "cancelled": 88
+  },
+  "by_category": {
+    "password": 59,
+    "wifi": 51,
+    "hardware": 70,
+    "software": 48,
+    "email": 55,
+    "printer": 44,
+    "projector": 72,
+    "access": 44,
+    "other": 57
+  },
+  "by_college": {
+    "IITC": 195,
+    "MUIT": 148,
+    "AITU": 157
+  },
+  "admins": [
+    {
+      "username": "admin_iitc",
+      "password": "admin123",
+      "college": "IITC"
+    },
+    {
+      "username": "admin_muit",
+      "password": "admin123",
+      "college": "MUIT"
+    },
+    {
+      "username": "admin_aitu",
+      "password": "admin123",
+      "college": "AITU"
+    }
+  ],
+  "sample_students": [
+    {
+      "username": "student_гуль_0",
+      "password": "pass123",
+      "college": "IITC"
+    },
+    {
+      "username": "student_дани_1",
+      "password": "pass123",
+      "college": "MUIT"
+    },
+    {
+      "username": "student_аида_2",
+      "password": "pass123",
+      "college": "AITU"
+    },
+    {
+      "username": "student_алия_3",
+      "password": "pass123",
+      "college": "IITC"
+    },
+    {
+      "username": "student_нурл_4",
+      "password": "pass123",
+      "college": "MUIT"
+    }
+  ]
+}
